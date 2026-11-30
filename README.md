@@ -21,7 +21,7 @@ Todos se encuentran en `integracion/quartus/`.
 | `prueba_motores`, `prueba_movimiento` | Pruebas independientes de motores |
 | `prueba_navegacion` | Primera integración de luz, distancia y movimiento |
 | `prueba_robot` | Navegación con botón externo, RGB y detección de obstáculo persistente durante el giro |
-| `robot_entrega` | Integra exploración, estimación de atasco durante el avance y porcentaje PWM en displays |
+| `robot_seguidor_luz` | Integra exploración, estimación de atasco durante el avance y porcentaje PWM en displays |
 | `prueba_calibracion` | Medición de avance, retroceso y giro durante un segundo |
 | `prueba_explora_corta`, `prueba_explora_media`, `prueba_explora_larga` | Variantes de evasión con retroceso y exploración de ambos lados |
 
@@ -40,7 +40,7 @@ No hacen falta archivos generados de otro equipo: Quartus crea los resultados al
 
 Los LDR se alimentan a 3.3 V. Cada ECHO de los HC-SR04 usa un divisor de 2.2 kΩ y 3.3 kΩ. Los motores tienen alimentación separada de 5 V, con tierra común; no se alimentan desde la FPGA.
 
-En prueba_robot, robot_entrega y las variantes prueba_explora, el pulsador externo alterna arranque y paro; KEY0 inicia y KEY1 detiene. En las pruebas manuales anteriores los controles son distintos. La calibración no utiliza sensores para detenerse ante obstáculos: necesita una zona despejada.
+En prueba_robot, robot_seguidor_luz y las variantes prueba_explora, el pulsador externo alterna arranque y paro; KEY0 inicia y KEY1 detiene. En las pruebas manuales anteriores los controles son distintos. La calibración no utiliza sensores para detenerse ante obstáculos: necesita una zona despejada.
 
 ## Estado
 

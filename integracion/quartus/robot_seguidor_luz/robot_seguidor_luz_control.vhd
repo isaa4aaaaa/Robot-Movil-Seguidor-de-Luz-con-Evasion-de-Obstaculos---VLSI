@@ -1,6 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
-entity robot_entrega_control is
+entity robot_seguidor_luz_control is
     port (clk,inicio,detener : in std_logic;
         luz : in std_logic_vector(3 downto 0);
         frente_cm,derecha_cm,atras_cm,izquierda_cm : in std_logic_vector(8 downto 0);
@@ -10,7 +10,7 @@ entity robot_entrega_control is
         duty_marcha : out std_logic_vector(7 downto 0);
         leds : out std_logic_vector(6 downto 0));
 end entity;
-architecture rtl of robot_entrega_control is
+architecture rtl of robot_seguidor_luz_control is
     signal orden_i : std_logic_vector(2 downto 0);
     signal permiso_i, vigilar, atasco : std_logic;
 begin

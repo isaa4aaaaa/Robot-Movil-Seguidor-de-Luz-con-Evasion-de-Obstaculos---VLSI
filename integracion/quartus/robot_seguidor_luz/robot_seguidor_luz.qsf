@@ -1,9 +1,9 @@
 set_global_assignment -name FAMILY "MAX 10"
 set_global_assignment -name DEVICE 10M50DAF484C7G
-set_global_assignment -name TOP_LEVEL_ENTITY robot_entrega
+set_global_assignment -name TOP_LEVEL_ENTITY robot_seguidor_luz
 set_global_assignment -name VHDL_INPUT_VERSION VHDL_1993
-set_global_assignment -name BDF_FILE robot_entrega.bdf
-set_global_assignment -name SDC_FILE robot_entrega.sdc
+set_global_assignment -name BDF_FILE robot_seguidor_luz.bdf
+set_global_assignment -name SDC_FILE robot_seguidor_luz.sdc
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 set_global_assignment -name NUM_PARALLEL_PROCESSORS 2
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
@@ -92,7 +92,7 @@ set_global_assignment -name VHDL_FILE ../../../componentes/sensores_luz/vhdl/lec
 set_global_assignment -name VHDL_FILE ../../../componentes/sensores_distancia/vhdl/medir_hcsr04.vhd
 set_global_assignment -name VHDL_FILE ../../../componentes/sensores_distancia/vhdl/cuatro_hcsr04.vhd
 set_global_assignment -name VHDL_FILE ../../../componentes/fsm/vhdl/navegacion_entrega.vhd
-set_global_assignment -name VHDL_FILE robot_entrega_control.vhd
+set_global_assignment -name VHDL_FILE robot_seguidor_luz_control.vhd
 
 set_global_assignment -name VHDL_FILE ../../../componentes/deteccion_atasco/vhdl/detector_sin_avance.vhd
 set_global_assignment -name VHDL_FILE ../../../componentes/visualizacion/vhdl/porcentaje_marcha.vhd
