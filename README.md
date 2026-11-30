@@ -38,7 +38,7 @@ No hacen falta archivos generados de otro equipo: Quartus crea los resultados al
 
 ## Conexiones y controles
 
-Los LDR se alimentan a 3.3 V. Cada ECHO de los HC-SR04 usa un divisor de 2.2 kΩ y 3.3 kΩ. Los motores tienen alimentación separada de 5 V, con tierra común; no se alimentan desde la FPGA.
+Los LDR se alimentan a 3.3 V. Cada ECHO de los HC-SR04 usa un divisor de 2.2 kΩ y 3.3 kΩ. Los motores tienen alimentación separada, con tierra común; no se alimentan desde la FPGA.
 
 En prueba_robot, robot_seguidor_luz y las variantes prueba_explora, el pulsador externo alterna arranque y paro; KEY0 inicia y KEY1 detiene. En las pruebas manuales anteriores los controles son distintos. La calibración no utiliza sensores para detenerse ante obstáculos: necesita una zona despejada.
 
@@ -47,3 +47,12 @@ En prueba_robot, robot_seguidor_luz y las variantes prueba_explora, el pulsador 
 Los proyectos están compilados y cumplen tiempos a 50 MHz. Las últimas variantes de evasión siguen pendientes de validación física completa: se detectó una falla del canal B durante el montaje. Las mediciones de giro hechas con una rueda detenida no se consideran calibración del giro sobre el eje.
 
 El acelerómetro y los extras no forman parte de la entrega actual. El repositorio conserva las pruebas previas para poder reproducir cada etapa; ninguna variante se presenta todavía como versión final validada.
+
+## Documentación técnica
+
+- [Arquitectura](documentacion/arquitectura.pdf)
+- [Máquina de estados](documentacion/fsm.pdf)
+- [Esquemas eléctricos y pines](documentacion/conexiones.pdf)
+- [Guía de los documentos](documentacion/README.md)
+
+En robot_seguidor_luz, la luz trasera solicita dos giros consecutivos al mismo lado, con pausas y revisión de distancias. La luz frontal interrumpe la secuencia para permitir avanzar. Los tiempos de giro se calibran en el montaje.

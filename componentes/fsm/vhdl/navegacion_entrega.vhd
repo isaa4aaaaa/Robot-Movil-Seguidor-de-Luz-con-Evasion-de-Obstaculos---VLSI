@@ -32,6 +32,8 @@ architecture rtl of navegacion_entrega is
     signal buscar_izq : std_logic := '1';
     signal primer_giro : std_logic := '1';
     signal busca_luz : std_logic := '0';
+    -- Cuenta los dos giros pendientes hacia la luz trasera.
+    signal giros_traseros : natural range 0 to 2 := 0;
     function libre(m:medidas_t) return boolean is
     begin
         return m(0)>10 and m(1)>10 and m(2)>10 and m(3)>10;
@@ -69,7 +71,7 @@ begin
             else vistos<=vistos or nuevos; end if;
             completas:=tiempo>=201 and (vistos or nuevos)="1111";
             duracion:=2*GIRO_MS;
-            if primer_giro='1' then duracion:=GIRO_MS; end if;
+            if primer_giro='1' or giros_traseros>0 then duracion:=GIRO_MS; end if;
             if detener='1' or datos_ok='0' then
                 siguiente:=espera;
             else
@@ -85,7 +87,9 @@ begin
                         if frente_libre='0' then siguiente:=parar_obstaculo;
                         elsif lados_libres='0' or atras_libre='0' then siguiente:=espera;
                         elsif luz(0)='1' then busca_luz<='1'; siguiente:=buscar_pausa;
-                        elsif tiempo>=duracion then busca_luz<='0'; siguiente:=buscar_pausa;
+                        elsif tiempo>=duracion then
+                            busca_luz<='0'; siguiente:=buscar_pausa;
+                            if giros_traseros>0 then giros_traseros<=giros_traseros-1; end if;
                         end if;
                     when buscar_pausa =>
                         if completas then
@@ -94,7 +98,7 @@ begin
                             elsif lados_libres='0' or atras_libre='0' then siguiente:=espera;
                             else
                                 -- Barrido inicial T; despues 2T alternadamente, sin vuelta continua.
-                                if busca_luz='0' then
+                                if busca_luz='0' and giros_traseros=0 and luz(2)='0' then
                                     buscar_izq<=not buscar_izq; primer_giro<='0';
                                 end if;
                                 siguiente:=buscar_giro;
@@ -165,6 +169,20 @@ begin
                             else siguiente:=espera; end if;
                         end if;
                 end case;
+            end if;
+            -- La luz frontal y los paros cancelan la secuencia trasera.
+            if luz(0)='1' or (siguiente/=buscar_giro and siguiente/=buscar_pausa) then
+                giros_traseros<=0;
+            elsif siguiente=buscar_giro and estado/=buscar_giro then
+                if giros_traseros>0 then
+                    -- Segundo giro: conservar el sentido aunque cambie el LDR trasero.
+                    primer_giro<='1';
+                elsif luz(2)='1' then
+                    giros_traseros<=2;
+                    primer_giro<='1';
+                    buscar_izq<='0'; -- Empate: derecha, sin memoria adicional.
+                    if medidas(3)>medidas(1) then buscar_izq<='1'; end if;
+                end if;
             end if;
             if siguiente/=estado then tiempo<=0; vistos<="0000"; end if;
             estado<=siguiente;

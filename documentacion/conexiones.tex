@@ -1,0 +1,208 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,booktabs,float,graphicx,tikz}
+\usetikzlibrary{babel}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\begin{document}
+\section{Esquema general de conexiones}
+
+La figura~\ref{fig:montaje} reúne la alimentación y los grupos de señales. Los números indicados corresponden a pines físicos de JP1. Las tablas siguientes detallan las conexiones de cada canal.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm, bloque/.style={draw,align=center,minimum width=4.1cm,minimum height=1cm,font=\small}, every node/.style={font=\small}]
+\node[bloque] (fpga) at (0,0) {DE10-Lite\\JP1};
+\node[bloque] (luz) at (8,2.8) {4 AR4917\\VCC: 3.3 V, GND común};
+\node[bloque] (eco) at (8,0.8) {4 HC-SR04\\VCC: 5 V, GND común};
+\node[bloque] (puente) at (8,-1.8) {TB6612FNG\\VCC: 3.3 V, GND común};
+\node[bloque] (motores) at (8,-4.2) {A: motor izquierdo\\B: motor derecho};
+\node[bloque] (controles) at (0,-4.2) {Pulsador y RGB\\3.3 V, GND común};
+\node[bloque] (usb) at (0,2.8) {Powerbank\\USB};
+\node[bloque] (bat) at (8,-6.4) {Batería de 9 V\\positivo a VM, negativo a GND};
+\draw[->] (usb) -- (fpga);
+\draw[<-] (fpga.north east) -- (3.2,1.4) |- node[pos=0.7,above]{DO: 1--4} (luz.west);
+\draw[<->] (fpga.east) -- (3.6,0) |- node[pos=0.75,above]{TRIG / ECHO} (eco.west);
+\node[align=center] at (4.0,-0.8) {5--10, 13--14\\divisor en cada ECHO};
+\draw[->] (fpga.south east) -- (2.8,-1.8) -- node[above]{15--21} (puente.west);
+\draw[->] (puente) -- node[left,align=right]{AO1/AO2\\BO1/BO2} (motores);
+\draw[<->] (fpga.south) -- node[left]{22--25} (controles.north);
+\draw[->] (bat.east) -- (11,-6.4) -- (11,-1.8) -- (puente.east);
+\node[align=center] at (1,-6.4) {JP1-11: 5 V, JP1-29: 3.3 V\\JP1-12 y JP1-30: GND\\Tierras de ambas fuentes unidas};
+\end{tikzpicture}
+\caption{Conexión general del montaje. La batería alimenta VM y la powerbank alimenta la tarjeta.}
+\label{fig:montaje}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Componente & Señal & JP1 físico & GPIO \\
+\midrule
+Luz frontal / derecha & DO & 1 / 2 & 0 / 1 \\
+Luz trasera / izquierda & DO & 3 / 4 & 2 / 3 \\
+Ultrasónico frontal & TRIG / ECHO & 5 / 6 & 4 / 5 \\
+Ultrasónico derecho & TRIG / ECHO & 7 / 8 & 6 / 7 \\
+Ultrasónico trasero & TRIG / ECHO & 9 / 10 & 8 / 9 \\
+Ultrasónico izquierdo & TRIG / ECHO & 13 / 14 & 10 / 11 \\
+Puente H, canal A & AIN1 / AIN2 / PWMA & 15 / 16 / 17 & 12 / 13 / 14 \\
+Puente H, canal B & BIN1 / BIN2 / PWMB & 18 / 19 / 20 & 15 / 16 / 17 \\
+Puente H & STBY & 21 & 18 \\
+Pulsador & Entrada & 22 & 19 \\
+RGB & Rojo / verde / azul & 23 / 24 / 25 & 20 / 21 / 22 \\
+\bottomrule
+\end{tabular}
+\caption{Resumen del cableado de señales. ECHO corresponde al punto intermedio de su divisor.}
+\end{table}
+
+\subsection{Adaptación y componentes auxiliares}
+
+Cada ECHO se conecta a una resistencia de 2.2 k$\Omega$. Su otro extremo se une al GPIO correspondiente y a una resistencia de 3.3 k$\Omega$ que termina en GND. El esquema de un canal se muestra en la figura~\ref{fig:divisor}.
+
+El pulsador se conecta entre JP1-22 y GND. Desde JP1-22 se conecta además una resistencia de 10 k$\Omega$ a 3.3 V. El ánodo común del RGB va a 3.3 V. Cada cátodo lleva su propia resistencia de 1 k$\Omega$ hacia el pin de color indicado en la tabla.
+
+STBY se conecta a JP1-21 y a una resistencia de 10 k$\Omega$ a GND. Entre VM y GND se conectan en paralelo 470 $\mu$F, 10 $\mu$F y 100 nF. Entre VCC del puente y GND se conectan 10 $\mu$F y 100 nF. Cada motor lleva 100 nF entre sus terminales y cada HC-SR04 lleva 100 nF entre VCC y GND. Los electrolíticos se conectan con el positivo a la alimentación correspondiente.
+
+\section{Conexiones eléctricas}
+
+Las señales externas se conectan al cabezal JP1 de la DE10-Lite. En las tablas se distingue el número físico del conector, el nombre GPIO y el pin de la FPGA. Esta correspondencia permite seguir una conexión desde el componente hasta su asignación en Quartus. La distribución del cabezal se encuentra en el manual de la tarjeta~.
+
+\subsection{Sensores de luz}
+
+Cada AR4917 se alimenta con 3.3 V y comparte tierra con la FPGA. Su salida DO se conecta a una entrada independiente. Los cuatro módulos utilizan JP1-29 para alimentación y JP1-30 para tierra. La salida analógica AO queda sin conexión.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Posición & JP1 físico para DO & GPIO & Pin FPGA \\
+\midrule
+Frente & 1 & 0 & V10 \\
+Derecha & 2 & 1 & W10 \\
+Atrás & 3 & 2 & V9 \\
+Izquierda & 4 & 3 & W9 \\
+\bottomrule
+\end{tabular}
+\caption{Conexiones de las salidas digitales de luz.}
+\end{table}
+
+\subsection{Sensores ultrasónicos}
+
+Los HC-SR04 se alimentan a 5 V desde JP1-11 y comparten tierra mediante JP1-12. Cada sensor tiene una línea TRIG de salida desde la FPGA y una línea ECHO de entrada. TRIG se conecta directamente. ECHO pasa por un divisor resistivo antes de llegar al GPIO.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc ccc}
+\toprule
+& \multicolumn{3}{c}{TRIG} & \multicolumn{3}{c}{ECHO adaptado} \\
+Posición & JP1 & GPIO & FPGA & JP1 & GPIO & FPGA \\
+\midrule
+Frente & 5 & 4 & V8 & 6 & 5 & W8 \\
+Derecha & 7 & 6 & V7 & 8 & 7 & W7 \\
+Atrás & 9 & 8 & W6 & 10 & 9 & V5 \\
+Izquierda & 13 & 10 & W5 & 14 & 11 & AA15 \\
+\bottomrule
+\end{tabular}
+\caption{Conexiones de los cuatro ultrasónicos. JP1-11 y JP1-12 corresponden a alimentación y tierra.}
+\end{table}
+
+El divisor utiliza una resistencia de 2.2 k$\Omega$ entre ECHO y el punto de lectura. Una segunda resistencia de 3.3 k$\Omega$ conecta ese punto a tierra. Para una salida de 5 V, la tensión que recibe el GPIO es:
+\begin{equation}
+V_{\mathrm{GPIO}}=5\,\mathrm{V}\frac{3.3\,\mathrm{k}\Omega}{2.2\,\mathrm{k}\Omega+3.3\,\mathrm{k}\Omega}=3.0\,\mathrm{V}.
+\end{equation}
+Cada sensor tiene su propio divisor. La figura~\ref{fig:divisor} muestra la conexión de un canal.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw (0,0) node[left]{ECHO} -- (1,0);
+\draw (1,-0.18) rectangle (2.5,0.18);
+\node[above] at (1.75,0.2) {2.2 k$\Omega$};
+\draw (2.5,0) -- (6,0) node[right]{GPIO};
+\fill (4,0) circle (2pt);
+\draw (4,0) -- (4,-0.6);
+\draw (3.82,-0.6) rectangle (4.18,-1.7);
+\node[right] at (4.2,-1.15) {3.3 k$\Omega$};
+\draw (4,-1.7) -- (4,-2.1);
+\draw (3.6,-2.1) -- (4.4,-2.1);
+\draw (3.75,-2.25) -- (4.25,-2.25);
+\draw (3.9,-2.4) -- (4.1,-2.4);
+\node[below] at (4,-2.5) {GND común};
+\end{tikzpicture}
+\caption{Divisor resistivo de cada señal ECHO.}
+\label{fig:divisor}
+\end{figure}
+
+\subsection{Puente H}
+
+El TB6612FNG contiene dos canales de potencia. El canal A controla la rueda izquierda y el canal B controla la derecha. Las entradas IN1 e IN2 seleccionan el sentido de cada motor. PWMA y PWMB reciben las señales PWM, mientras que STBY habilita el conjunto~.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Entrada del puente & JP1 físico & GPIO & Pin FPGA \\
+\midrule
+AIN1 & 15 & 12 & AA14 \\
+AIN2 & 16 & 13 & W13 \\
+PWMA & 17 & 14 & W12 \\
+BIN1 & 18 & 15 & AB13 \\
+BIN2 & 19 & 16 & AB12 \\
+PWMB & 20 & 17 & Y11 \\
+STBY & 21 & 18 & AB11 \\
+\bottomrule
+\end{tabular}
+\caption{Señales de control del puente H.}
+\end{table}
+
+VCC recibe los 3.3 V de JP1-29 para la lógica del puente. VM recibe la alimentación de los motores. Las salidas AO1 y AO2 se conectan al motor izquierdo, y BO1 y BO2 al derecho. STBY tiene una resistencia de 10 k$\Omega$ a tierra para mantener el puente deshabilitado cuando la FPGA aún no conduce esa señal.
+
+\subsection{Pulsador e indicador RGB}
+
+El pulsador conecta GPIO19 a tierra al presionarse. Una resistencia de 10 k$\Omega$ entre GPIO19 y 3.3 V mantiene un nivel alto mientras está suelto. El RGB es de ánodo común, conectado a 3.3 V. Cada cátodo se conecta a su GPIO mediante una resistencia de 1 k$\Omega$. Un cero lógico enciende el color correspondiente.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Señal & JP1 físico & GPIO & Pin FPGA \\
+\midrule
+Pulsador & 22 & 19 & W11 \\
+Rojo & 23 & 20 & AB10 \\
+Verde & 24 & 21 & AA10 \\
+Azul & 25 & 22 & AA9 \\
+\bottomrule
+\end{tabular}
+\caption{Conexiones del pulsador y del RGB.}
+\end{table}
+
+\section{Alimentación}
+
+El montaje utiliza una powerbank para alimentar la DE10-Lite por USB y una batería recargable de 9 V para la etapa de motores. La batería se conecta directamente entre VM y GND del puente H. La lógica del puente recibe 3.3 V desde la tarjeta.
+
+Las tierras de la FPGA, los sensores, el puente H y la batería están unidas. Esta conexión establece la referencia común para las señales de control. El positivo de la batería llega únicamente a VM, separado de las líneas de 3.3 V y 5 V de JP1.
+
+\subsection{Capacitores}
+
+Los capacitores se distribuyen cerca del puente, los sensores y los motores. Los conectados entre una alimentación y tierra proporcionan una reserva local de carga y reducen las variaciones rápidas de tensión. Los cerámicos instalados en las terminales de los motores atenúan el ruido de conmutación.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{4.3cm}p{5.1cm}p{5.6cm}}
+\toprule
+Ubicación & Capacitores & Conexión \\
+\midrule
+Alimentación de motores & 470 $\mu$F, 10 $\mu$F y 100 nF & Los tres en paralelo entre VM y GND. \\
+Alimentación lógica del puente & 10 $\mu$F y 100 nF & Ambos en paralelo entre VCC y GND. \\
+Cada motor & Un cerámico de 100 nF & Entre sus dos terminales. \\
+Cada HC-SR04 & Un cerámico de 100 nF & Entre VCC y GND del sensor. \\
+\bottomrule
+\end{tabular}
+\caption{Distribución de capacitores. Los electrolíticos llevan el positivo a la alimentación y el negativo a tierra.}
+\end{table}
+
+
+\end{document}

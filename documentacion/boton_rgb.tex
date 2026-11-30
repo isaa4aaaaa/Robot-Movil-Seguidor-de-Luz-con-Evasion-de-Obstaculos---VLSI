@@ -1,0 +1,55 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=27cm,paperheight=25cm,margin=12mm]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\begin{document}
+\begin{center}{\Large Botón externo y LED RGB de ánodo común}\\[2mm]
+DE10-Lite · Todos los números JP1 son pines físicos\end{center}
+\begin{tikzpicture}[x=1cm,y=1cm,thick,font=\small]
+\node[anchor=west,font=\large] at (0,15.5) {Botón momentáneo: pulsar para arrancar o parar};
+\node[anchor=east] at (5,14) {JP1 29: 3.3 V};
+\draw (5,14)--(7,14)--(7,13.6);
+\draw (6.8,12.4) rectangle (7.2,13.6);
+\node[anchor=west] at (7.4,13) {10 k$\Omega$ (pull-up)};
+\draw (7,12.4)--(7,11.5)--(13,11.5);
+\fill (7,11.5) circle (2pt);
+\node[anchor=west] at (13,11.5) {JP1 22 / GPIO19};
+\draw (7,11.5)--(7,10.7);
+\draw (7,10.7) circle (.06);
+\draw (7,10.7)--(7.5,9.8);
+\draw (7,9.6) circle (.06);
+\draw (7,9.6)--(7,9)--(13,9);
+\node[anchor=west] at (13,9) {JP1 30: GND};
+\node[align=left,anchor=east] at (5.8,10.2) {Una pata al punto de señal.\\La otra pata a GND.};
+\node[anchor=west,font=\large] at (0,7.8) {LED RGB: una resistencia por color};
+\draw[fill=gray!5] (1,2) rectangle (6,7);
+\node[align=center] at (3.5,6.4) {RGB\quad ÁNODO COMÚN};
+\node[anchor=west] at (1.3,5.6) {Común (+)};
+\draw (1,5.6)--(0,5.6)--(0,7.1)--(8,7.1);
+\node[anchor=west] at (8,7.1) {JP1 29: 3.3 V};
+\foreach \nombre/\y/\pin/\gpio in {Rojo/4.8/23/20,Verde/3.7/24/21,Azul/2.6/25/22}{
+ \node[anchor=east] at (5.7,\y) {Cátodo \nombre};
+ \draw (6,\y)--(8,\y);
+ \draw (8,\y-.15) rectangle (10,\y+.15);
+ \node[above] at (9,\y+.15) {1 k$\Omega$};
+ \draw (10,\y)--(13,\y);
+ \node[anchor=west] at (13,\y) {JP1 \pin\ / GPIO\gpio};
+}
+\node[align=left,anchor=north west,text width=23cm] at (0,1.4) {El dibujo identifica funciones, no el orden físico de las patas del LED. En la variante comprada, la pata más larga es el ánodo común. Identificar cada color antes de conectar sus GPIO. No usar 5 V ni 9 V en este circuito.};
+\end{tikzpicture}
+\begin{center}
+\begin{tabular}{l|c|c|l}
+Función & JP1 físico & GPIO & Conexión \\\hline
+Botón & 22 & 19 & Señal, pull-up 10 k$\Omega$; pulsador a GND\\
+Rojo & 23 & 20 & Cátodo mediante 1 k$\Omega$\\
+Verde & 24 & 21 & Cátodo mediante 1 k$\Omega$\\
+Azul & 25 & 22 & Cátodo mediante 1 k$\Omega$\\
+Alimentación & 29 & --- & 3.3 V al ánodo y al pull-up\\
+Tierra & 30 & --- & GND al pulsador
+\end{tabular}
+\end{center}
+\end{document}

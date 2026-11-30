@@ -1,0 +1,106 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,booktabs,float,graphicx,tikz}
+\usetikzlibrary{babel}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\begin{document}
+\section{Arquitectura}
+
+El diseño se divide en tres tareas: obtener información del entorno, decidir la maniobra y generar las señales que reciben los motores. Esta separación permite revisar una lectura sin cambiar el control de movimiento, o ajustar una maniobra sin modificar la forma de medir distancia. La integración superior se realiza mediante un BDF. Dentro de cada bloque, las operaciones se describen en VHDL.
+
+Todos los módulos secuenciales utilizan el reloj de 50 MHz de la tarjeta. Los tiempos de espera se obtienen mediante contadores. La máquina de estados utiliza una cuenta en milisegundos para controlar la duración de las maniobras.
+
+\subsection{Diagrama de bloques}
+
+La figura~\ref{fig:arquitectura} muestra cómo se relacionan las entradas, el control y las salidas. El bloque de control reúne la máquina de estados y el detector de falta de avance. El detector sigue siendo un módulo separado: recibe las distancias y una habilitación, y devuelve una solicitud de escape. La decisión de retroceder pertenece a la máquina de estados, que primero comprueba si existe espacio detrás.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+ bloque/.style={draw,rectangle,align=center,text width=3.5cm,minimum height=1cm,font=\small},
+ nota/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+\node[bloque] (bot) at (0,0) {Botones\\Inicio y paro};
+\node[bloque] (luz) at (5,0) {Lectura de luz\\Cuatro entradas digitales};
+\node[bloque] (dist) at (10,0) {Lectura por turnos\\Cuatro ultrasónicos};
+\node[bloque,text width=4.3cm,minimum height=1.4cm] (ctrl) at (5,-3) {Control del robot\\Máquina de estados\\y detector de falta de avance};
+\node[bloque] (rgb) at (0,-6) {Indicadores de estado\\LEDs y RGB};
+\node[bloque] (mov) at (5,-6) {Movimiento\\Sentido de A y B};
+\node[bloque] (pwm) at (5,-8.4) {PWM\\Pulsos para cada motor};
+\node[bloque] (por) at (10,-8.4) {Porcentaje de marcha\\Displays 50 / 00};
+\draw[->] (bot.south) |- node[nota,pos=0.65] {inicio, detener} (ctrl.west);
+\draw[->] (luz) -- node[nota] {luz detectada} (ctrl);
+\draw[->] (dist.south) |- node[nota,pos=0.62] {distancias, validez\\y lectura nueva} (ctrl.east);
+\draw[->] (ctrl.south) -- node[nota] {orden, permiso\\y duty} (mov.north);
+\draw[->] (ctrl.south west) -- (2,-4.5) -| node[nota,pos=0.6] {estado y fallo} (rgb.north);
+\draw[->] (mov) -- node[nota] {duty A/B y habilitación} (pwm);
+\draw[->] (mov.east) -- (10,-6) -- node[nota] {habilitación} (por);
+\node[bloque] (puente) at (5,-10.8) {Puente H y motores};
+\draw[->] (mov.west) -- (2.4,-6) -- (2.4,-10.8) -- (puente.west);
+\node[nota,rotate=90] at (2.4,-9) {dirección y STBY};
+\draw[->] (pwm.south) -- node[nota,right] {PWMA, PWMB} (puente.north);
+\end{tikzpicture}
+\caption{Relación entre los bloques de lectura, control y movimiento. El reloj común se omite para distinguir las señales funcionales.}
+\label{fig:arquitectura}
+\end{figure}
+
+\subsection{Entradas del control}
+
+El bloque de luz sincroniza las cuatro entradas y normaliza su polaridad: un uno representa luz detectada. La decisión de avanzar utiliza el canal frontal. Al iniciar una búsqueda, el canal derecho orienta el primer giro hacia la derecha si está activo y el izquierdo no lo está. En los demás casos se empieza hacia la izquierda. Sin luz trasera, se alternan los giros. Si el canal trasero detecta luz y el frontal no, se realizan dos giros hacia el mismo lado. Se elige el lateral con mayor distancia libre y, en empate, la derecha.
+
+La lectura de distancia utiliza un lector HC-SR04 compartido entre los cuatro sensores. El orden de medición es frente, derecha, atrás e izquierda. Se inicia una medición cada 100 ms y cada lado se actualiza aproximadamente cada 400 ms.
+
+Cada resultado tiene dos señales asociadas. La primera indica si la medición es válida. La segunda avisa que acaba de llegar un resultado. La máquina de estados cuenta además cuánto tiempo lleva sin actualizarse cada canal. Si cualquiera es inválido o alcanza 800 ms de antigüedad, se retira el permiso de marcha y se vuelve a Espera. Una medición sin eco se marca como inválida.
+
+\subsection{Control de motores}
+
+La salida principal de la máquina de estados es una orden de tres bits. El bloque de movimiento la traduce a las entradas de dirección del TB6612FNG y a dos valores de duty, uno por motor. El permiso de marcha es independiente de la orden: si se retira, ambas salidas de duty pasan a cero y STBY deshabilita el puente.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{clll}
+\toprule
+Orden & Acción & Motor A: izquierdo & Motor B: derecho \\
+\midrule
+000 & Detener & Deshabilitado & Deshabilitado \\
+001 & Avanzar & Adelante & Adelante \\
+010 & Retroceder & Atrás & Atrás \\
+011 & Girar a la izquierda & Atrás & Adelante \\
+100 & Girar a la derecha & Adelante & Atrás \\
+\bottomrule
+\end{tabular}
+\caption{Órdenes de movimiento. Las combinaciones restantes también detienen los motores.}
+\label{tab:ordenes}
+\end{table}
+
+Para girar, las ruedas se mueven en sentidos opuestos. El giro a la izquierda combina retroceso del motor A con avance del motor B. El giro a la derecha invierte esta combinación.
+
+El duty de marcha es 128 sobre 256, equivalente al 50\%. El bloque PWM genera pulsos a una frecuencia aproximada de 24.4 kHz. Los displays muestran 50 mientras el puente está habilitado y 00 durante las pausas o el paro.
+
+\subsection{Módulos VHDL}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{5.1cm}p{10.3cm}}
+\toprule
+Módulo VHDL & Responsabilidad \\
+\midrule
+\texttt{botones\_robot} & Trata el pulsador externo, interpreta inicio/paro y reutiliza el bloque de botones integrados. \\
+\texttt{lectura\_luz} & Sincroniza las entradas de los LDR y obtiene los bits de luz detectada. \\
+\texttt{cuatro\_hcsr04} & Selecciona el sensor, guarda su distancia y entrega validez y aviso de actualización. \\
+\texttt{medir\_hcsr04} & Genera TRIG, mide ECHO y convierte la duración del pulso a centímetros. \\
+\texttt{robot\_seguidor\_luz\_}\newline\texttt{control} & Conecta la navegación y el detector. Habilita este último solo durante avance autorizado. \\
+\texttt{navegacion\_entrega} & Decide maniobras, vigila las distancias y entrega orden, permiso y estado. \\
+\texttt{detector\_sin\_avance} & Compara lecturas nuevas con una referencia y solicita escape si no hay cambio suficiente. \\
+\texttt{movimiento\_pivote} & Traduce la orden a dirección, STBY y duty de cada motor. \\
+\texttt{pwm\_doble\_8bits} & Genera las dos señales PWM a partir de los valores de duty. \\
+\texttt{estado\_rgb} y \texttt{porcentaje\_marcha} & Presentan estado, fallo y porcentaje de marcha. \\
+\bottomrule
+\end{tabular}
+\caption{Distribución del trabajo entre los módulos.}
+\end{table}
+
+
+\end{document}
