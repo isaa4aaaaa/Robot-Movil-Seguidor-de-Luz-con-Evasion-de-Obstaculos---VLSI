@@ -200,7 +200,7 @@ on the Quartus Prime software download page.
 	(drawing
 		(line (pt 0 8)(pt 112 8))
 	)
-	(annotation_block (location)(rect 2376 1220 2336 1236))
+	(annotation_block (location)(rect 2376 1220 2448 1236))
 )
 (pin
 	(output)
@@ -211,7 +211,7 @@ on the Quartus Prime software download page.
 	(drawing
 		(line (pt 0 8)(pt 112 8))
 	)
-	(annotation_block (location)(rect 2376 1252 2336 1268))
+	(annotation_block (location)(rect 2376 1252 2448 1268))
 )
 (pin
 	(output)
@@ -222,7 +222,7 @@ on the Quartus Prime software download page.
 	(drawing
 		(line (pt 0 8)(pt 112 8))
 	)
-	(annotation_block (location)(rect 2376 1284 2328 1300))
+	(annotation_block (location)(rect 2376 1284 2440 1300))
 )
 (pin
 	(output)
