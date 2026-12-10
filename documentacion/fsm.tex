@@ -9,177 +9,127 @@
 \begin{document}
 \section{Máquina de estados}
 
-La navegación se organiza en dieciséis estados. Algunos producen movimiento y otros mantienen los motores detenidos mientras se esperan lecturas. Separar ambas situaciones evita tomar una decisión de giro con la misma distancia que se guardó antes de mover el robot.
-
-La máquina de estados se presenta en dos diagramas, uno para seguimiento de luz y otro para evasión. Los identificadores S0 a S15 relacionan cada estado con su nombre en VHDL y con las condiciones de transición de las tablas.
+La navegación utiliza trece estados. Un proceso con reloj guarda el estado, las cuentas y las decisiones de giro. Otro proceso calcula las órdenes y los indicadores. Los colores dependen del estado. El permiso de movimiento también depende de entradas como el paro y las distancias, por lo que no es una máquina Moore pura.
 
 \subsection{Condiciones de operación}
 
-Una dirección se considera libre cuando su distancia es mayor de 10 cm. Las lecturas de 10 cm o menos indican un obstáculo. El control utiliza estas medidas cuando son válidas y tienen menos de 800 ms de antigüedad.
+Una dirección está libre cuando su distancia es mayor de 10 cm. El avance comprueba el frente, el retroceso comprueba atrás y cada giro comprueba el lateral hacia el que rota. Un obstáculo lateral no detiene por sí solo un avance en un pasillo.
 
-El paro solicitado por el usuario y la pérdida de datos utilizables tienen prioridad sobre cualquier maniobra. Ambos retiran el permiso de movimiento y llevan a S0, Espera. Recuperar las lecturas no provoca un arranque automático: hace falta una nueva pulsación.
+El paro manual tiene prioridad. El pulsador externo alterna inicio y paro. KEY0 inicia y KEY1 detiene. El estado \texttt{apagado} exige un nuevo inicio. En cambio, \texttt{bloqueado} conserva la lectura y puede reanudar cuando aparece una maniobra permitida.
 
-El pulsador externo inicia cuando el robot está en Espera y detiene cuando está operando. KEY0 conserva la función de inicio y KEY1 la de paro. El pulsador externo debe mantener su nuevo nivel durante 20 ms antes de aceptarlo. Así se evita interpretar los rebotes de una pulsación como varias órdenes.
-
-En las pausas de medición se deja un reposo de al menos 200 ms y después se espera un resultado nuevo de cada ultrasónico. En el código se cuentan 201 marcas de milisegundo para cubrir la fase del contador. La espera total puede ser mayor, pues también incluye el tiempo necesario para completar los cuatro turnos.
+En las pausas se esperan al menos 201 marcas de milisegundo y después un resultado nuevo de cada sensor. La espera total incluye los turnos que faltan. Antes de avanzar, \texttt{confirmar} exige luz frontal sin laterales y frente libre durante 201 marcas de milisegundo con los motores detenidos.
 
 \subsection{Seguimiento de luz}
 
-Al iniciar, el robot pasa por S15 para reunir medidas nuevas. Si encuentra luz al frente y puede avanzar, entra en S3. En ausencia de luz frontal y trasera, alterna giros con pausas de medición. El primer giro dura 250 ms y los siguientes barridos duran 500 ms.
+\texttt{evaluar} revisa las entradas y elige confirmar, orientar o iniciar evasión. La prioridad de orientación es frontal con un lateral, luego trasera y después un lateral único. Sin indicación direccional se alterna el sentido cuando no se conserva una orientación previa.
 
-Si se detecta luz atrás al iniciar un giro, se programan dos giros consecutivos de 250 ms hacia el lado con mayor espacio. Entre ambos se conserva la pausa mínima de 200 ms y se esperan medidas nuevas de los cuatro ultrasónicos. El segundo giro mantiene el sentido aunque el sensor trasero deje de detectar luz. Si aparece luz frontal, se cancela la secuencia y se comprueban las distancias antes de avanzar. Si después de ambos giros la luz sigue atrás, se inicia otra pareja. Estos tiempos se ajustan en la prueba del montaje para orientar el robot hacia la fuente.
+El giro ordinario lateral dura hasta 1000 ms. Para luz trasera se permiten hasta 2000 ms en el mismo sentido, con interrupción si aparece luz frontal clara y espacio. Si todavía no se orienta, vuelve a leer antes de continuar. Los tiempos no representan ángulos medidos.
 
-Cuando aparece luz frontal durante un giro de búsqueda, el robot deja de girar y verifica de nuevo las lecturas antes de avanzar. Si la luz desaparece mientras avanza, vuelve a la pausa de búsqueda. Un obstáculo frontal conduce a la secuencia de evasión, incluso si la fuente de luz sigue visible.
+El caso frontal con un lateral se guarda en \texttt{giro\_luz\_corto}. El giro dura 150 ms aunque cambie la luz durante ese instante. El paro y el bloqueo lateral sí lo interrumpen. Al terminar vuelve a \texttt{evaluar} detenido.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[>=stealth,
- estado/.style={draw,circle,align=center,minimum size=1.9cm,font=\small},
- etiqueta/.style={font=\footnotesize,align=center,fill=white,inner sep=2pt}]
-\node[estado] (e) at (0,0) {S0\\Espera};
-\node[estado] (p) at (4.5,0) {S15\\Pausa};
-\node[estado] (a) at (9,0) {S3\\Avance};
-\node[estado] (g) at (4.5,-4) {S1\\Giro};
-\node[estado] (b) at (9,-4) {S2\\Pausa};
-\draw[->] (e) -- node[etiqueta,above] {inicio y\\datos válidos} (p);
-\draw[->] (p) -- node[etiqueta,above] {medidas nuevas\\y luz frontal} (a);
-\draw[->] (p) -- node[etiqueta,left] {sin luz frontal,\\espacio para girar} (g);
-\draw[->] (g) -- node[etiqueta,above] {tiempo cumplido\\o luz frontal} (b);
-\draw[->] (b) to[bend left=35] node[etiqueta,below] {trasera: mismo sentido\\sin trasera: barrido} (g);
-\draw[->] (b) -- node[etiqueta,right] {medidas nuevas\\y luz frontal} (a);
-\draw[->] (a) to[bend right=36] node[etiqueta,left] {pierde luz} (b);
-\node[draw,align=center,font=\small] (ev) at (13,-2) {S4\\Inicio de evasión};
-\draw[->] (a.east) -| node[etiqueta,pos=0.7,right] {frente bloqueado\\o aviso de atasco} (ev.north);
-\draw[->] (b.east) -| (ev.south);
-\node[etiqueta] at (11.3,-4.6) {frente bloqueado};
+\begin{tikzpicture}[>=stealth,estado/.style={draw,circle,align=center,minimum size=1.8cm,font=\small},etiqueta/.style={font=\scriptsize,align=center,fill=white,inner sep=2pt}]
+\node[estado] (a) at (0,0) {Apagado};
+\node[estado] (e) at (4.5,0) {Evaluar};
+\node[estado] (c) at (9,0) {Confirmar};
+\node[estado] (o) at (4.5,-3.8) {Orientar};
+\node[estado] (v) at (9,-3.8) {Avanzar};
+\node[estado] (b) at (0,-3.8) {Bloqueado};
+\draw[->] (a) -- node[etiqueta,above]{inicio} (e);
+\draw[->] (e) -- node[etiqueta,above]{frontal clara\\y frente libre} (c);
+\draw[->] (c) -- node[etiqueta,right]{confirmación\\continua} (v);
+\draw[->] (e) to[bend right=12] node[etiqueta,left]{requiere giro} (o);
+\draw[->] (o) to[bend right=12] node[etiqueta,right]{tiempo o toque\\cumplido} (e);
+\draw[->] (o) -- node[etiqueta,sloped,above]{giro ordinario: frontal clara} (c);
+\draw[->] (v.east) -- (11,-3.8) -- node[etiqueta,right]{pierde\\frontal clara} (11,1.5) -- (4.5,1.5) -- (e.north);
+\draw[->] (e) -- node[etiqueta,sloped,above]{sin lado libre} (b);
+\draw[->] (b) to[bend left=25] node[etiqueta,left]{lecturas nuevas\\y opción libre} (e);
+\draw[->] (o) -- node[etiqueta,below]{lateral ocupado} (b);
 \end{tikzpicture}
-\caption{Búsqueda y avance. Las condiciones de espacio y las salidas de paro se completan en la tabla~\ref{tab:busqueda}.}
-\label{fig:busqueda}
+\caption{Seguimiento y bloqueo. El paro manual lleva a Apagado desde cualquier estado. Las condiciones detalladas y la evasión se describen en las tablas.}
 \end{figure}
 
-\begin{table}[H]
-\centering\small
-\begin{tabular}{p{3.3cm}p{2.4cm}p{9.4cm}}
-\toprule
-Estado & Orden & Condición de transición \\
-\midrule
-S0: \texttt{espera} & Parar & Inicio con datos utilizables lleva a S15. Sin inicio permanece detenido. \\
-S15: \texttt{parar\_salida} & Parar & Tras reposo y medidas nuevas: frente bloqueado lleva a S4. Luz frontal lleva a S3. Sin luz, con laterales y atrás libres, lleva a S1. En otro caso vuelve a S0. \\
-S1: \texttt{buscar\_giro} & Giro elegido & Frente bloqueado lleva a S4. Lateral o atrás bloqueado lleva a S0. Luz frontal o tiempo cumplido lleva a S2. \\
-S2: \texttt{buscar\_pausa} & Parar & Tras medidas nuevas: frente bloqueado lleva a S4 y luz frontal lleva a S3. Sin luz frontal, si hay espacio lateral y trasero, vuelve a S1. Conserva el sentido del segundo giro trasero, inicia una pareja si hay luz atrás o continúa el barrido alternado. En otro caso vuelve a S0. \\
-S3: \texttt{avanzar} & Avanzar & Frente bloqueado o atasco lleva a S4. Lateral bloqueado lleva a S0. Pérdida de luz frontal lleva a S2. Si nada cambia, mantiene el avance. \\
-\bottomrule
-\end{tabular}
-\caption{Estados de búsqueda. En S3 y S14, una orden de avance solo obtiene permiso si el frente y ambos laterales están libres.}
-\label{tab:busqueda}
+\begin{table}[H]\centering\small
+\begin{tabular}{p{3.5cm}p{2cm}p{9.4cm}}\toprule
+Estado & Salida & Transiciones principales \\\midrule
+\texttt{apagado} & Parar & Inicio lleva a evaluar. \\
+\texttt{evaluar} & Parar & Tras resultados nuevos, confirma frontal clara, inicia evasión si frente ocupado sin rumbo retenido, o elige un giro. Sin laterales disponibles queda bloqueado. \\
+\texttt{orientar} & Giro elegido & Lateral ocupado lleva a bloqueado. El toque de 150 ms termina en evaluar. El giro ordinario termina por tiempo o pasa a confirmar con frontal clara y espacio. \\
+\texttt{confirmar} & Parar & Frente ocupado inicia evasión. Pérdida de luz regresa al punto guardado. Confirmación continua permite avanzar. \\
+\texttt{avanzar} & Adelante & Frente ocupado o atasco inicia evasión. Pérdida de frontal clara lleva a evaluar. \\
+\texttt{bloqueado} & Parar & Con lecturas nuevas puede confirmar, evaluar un giro o iniciar evasión si frente está ocupado y atrás libre. \\
+\bottomrule\end{tabular}
+\caption{Estados de seguimiento. La salida de movimiento siempre conserva la prioridad de paro.}
 \end{table}
-
-La señal de permiso habilita el movimiento de cada estado. Durante el avance, una lectura lateral bloqueada retira el permiso y lleva el control a Espera.
 
 \subsection{Evasión de obstáculos}
 
-La evasión empieza con los motores detenidos. Tras el reposo y la actualización de distancias, se permite retroceder durante 600 ms si atrás y ambos lados están libres. Después se detiene otra vez y comienza la comparación entre dos orientaciones.
+\texttt{parar\_obstaculo} detiene y espera nuevas lecturas. Si atrás está libre, retrocede hasta 600 ms y vuelve a parar. Si atrás está ocupado omite el retroceso. Para el primer giro elige izquierda si está libre, en otro caso derecha si está libre.
 
-Primero gira a la izquierda durante 250 ms y guarda las cuatro distancias obtenidas en reposo. Después gira a la derecha durante 500 ms: parte de ese tiempo deshace el giro anterior y el resto explora el otro lado. Se detiene y guarda otro conjunto de lecturas.
+Si la evasión comenzó con obstáculo frontal y luz frontal, la bandera \texttt{giro\_obligatorio} conserva ese caso durante el retroceso. El primer giro dura 200 ms y vuelve directamente a evaluar detenido. La luz frontal no cancela ese toque. No encadena automáticamente el giro opuesto de exploración.
 
-Una orientación es candidata cuando las cuatro distancias guardadas son mayores de 10 cm. Si ambas son candidatas, se elige la de mayor distancia frontal. Un empate se resuelve hacia la derecha. Si ninguna cumple, el robot permanece detenido en Espera.
+Sin esa bandera, explora hasta 400 ms hacia el primer lado. Se detiene, lee y confirma si encuentra luz frontal clara con espacio. Si no, puede girar hacia el lado opuesto durante un máximo de 800 ms y medir otra vez. Los giros ordinarios pueden terminar antes al encontrar frontal clara o al bloquearse su lateral.
 
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[>=stealth,
- estado/.style={draw,circle,align=center,minimum size=1.6cm,font=\small},
- etiqueta/.style={font=\footnotesize,align=center,fill=white,inner sep=2pt}]
-\node[estado] (s4) at (0,0) {S4\\Pausa};
-\node[estado] (s5) at (4.5,0) {S5\\Atrás};
-\node[estado] (s6) at (9,0) {S6\\Pausa};
-\node[estado] (s7) at (9,-3) {S7\\Izquierda};
-\node[estado] (s8) at (4.5,-3) {S8\\Medir};
-\node[estado] (s9) at (0,-3) {S9\\Derecha};
-\node[estado] (s10) at (0,-6) {S10\\Medir};
-\node[estado] (s11) at (4.5,-6) {S11\\Elegir};
-\node[estado] (s12) at (9,-6) {S12\\Volver};
-\node[estado] (s13) at (9,-9) {S13\\Medir};
-\node[estado] (s14) at (4.5,-9) {S14\\Salir};
-\node[estado] (s15) at (0,-9) {S15\\Pausa};
-\draw[->] (s4) -- node[etiqueta,above] {medidas nuevas,\\atrás y lados libres} (s5);
-\draw[->] (s5) -- node[etiqueta,above] {600 ms} (s6);
-\draw[->] (s6) -- node[etiqueta,right] {medidas nuevas,\\espacio libre} (s7);
-\draw[->] (s7) -- node[etiqueta,above] {250 ms} (s8);
-\draw[->] (s8) -- node[etiqueta,above] {guardar medidas,\\espacio libre} (s9);
-\draw[->] (s9) -- node[etiqueta,left] {500 ms} (s10);
-\draw[->] (s10) -- node[etiqueta,above] {guardar medidas} (s11);
-\draw[->] (s11) -- node[etiqueta,above] {gana izquierda} (s12);
-\draw[->] (s12) -- node[etiqueta,right] {500 ms} (s13);
-\draw[->] (s11.south) -- node[etiqueta,sloped,above] {gana derecha} (s13.west);
-\draw[->] (s13) -- node[etiqueta,below] {lecturas nuevas,\\paso libre} (s14);
-\draw[->] (s14) -- node[etiqueta,below] {500 ms} (s15);
+No existe avance obligatorio sin luz después de explorar. La navegación vuelve a confirmar o buscar según las lecturas. El estado bloqueado mantiene el robot detenido y continúa evaluando sus sensores.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=stealth,estado/.style={draw,circle,align=center,minimum size=2cm,font=\small},etiqueta/.style={font=\scriptsize,align=center,fill=white,inner sep=2pt}]
+\node[estado] (p) at (0,0) {Parar\\obstáculo};
+\node[estado] (r) at (4.7,0) {Retroceder};
+\node[estado] (q) at (9.4,0) {Pausa\\retroceso};
+\node[estado] (g1) at (9.4,-3.4) {Explorar\\primero};
+\node[estado] (m1) at (4.7,-3.4) {Medir\\primero};
+\node[estado] (g2) at (0,-3.4) {Explorar\\segundo};
+\node[estado] (m2) at (0,-6.8) {Medir\\segundo};
+\node[draw,align=center,font=\small] (e) at (9.4,-6.8) {Evaluar / Confirmar\\o Bloqueado};
+\draw[->] (p) -- node[etiqueta,above]{atrás libre} (r);
+\draw[->] (r) -- node[etiqueta,above]{600 ms o\\atrás ocupado} (q);
+\draw[->] (q) -- node[etiqueta,right]{lado libre} (g1);
+\draw[->] (p.north) -- (0,1.6) -- (11,1.6) |- node[etiqueta,pos=.75,right]{sin retroceso\\y lado libre} (g1.east);
+\draw[->] (g1) -- node[etiqueta,above]{ordinario: 400 ms\\o lateral ocupado} (m1);
+\draw[->] (m1) -- node[etiqueta,above]{sin frontal clara\\y otro lado libre} (g2);
+\draw[->] (g2) -- node[etiqueta,left]{800 ms o\\lateral ocupado} (m2);
+\draw[->] (g1) -- node[etiqueta,right]{toque especial\\200 ms} (e);
+\draw[->] (m2) -- node[etiqueta,above]{lecturas nuevas} (e);
+\draw[->] (m1) -- node[etiqueta,sloped,above]{frontal clara y espacio} (e);
 \end{tikzpicture}
-\caption{Recorrido de evasión cuando existe espacio para cada maniobra. La falta de espacio y el paro se describen en la tabla~\ref{tab:evasion}.}
-\label{fig:evasion}
+\caption{Evasión. Los giros ordinarios también pueden pasar a Confirmar al ver frontal clara y frente libre. Las salidas de paro y bloqueo se detallan en el texto.}
 \end{figure}
 
-Si gana la orientación izquierda, el robot gira de regreso durante 500 ms. Si gana la derecha, conserva esa orientación. Después toma medidas nuevas y comprueba que el frente y ambos laterales estén libres antes de avanzar.
-
-La salida consiste en avanzar durante 500 ms y volver a la búsqueda. En ese intervalo se permite avanzar sin luz frontal para abandonar la zona del obstáculo. La vigilancia del frente y de los laterales sigue activa. Después se recupera la regla normal de avanzar únicamente con luz frontal.
-
-\begin{table}[H]
-\centering\small
-\begin{tabular}{p{3.5cm}p{2.0cm}p{9.6cm}}
-\toprule
-Estado & Orden & Condición de transición \\
-\midrule
-S4: \texttt{parar\_obstaculo} & Parar & Con medidas nuevas, atrás y laterales libres pasa a S5. De lo contrario va a S0. \\
-S5: \texttt{retroceder} & Retroceder & Atrás o un lateral bloqueado lleva a S0. Al completar 600 ms pasa a S6. \\
-S6: \texttt{parar\_atras} & Parar & Con medidas nuevas y espacio trasero/lateral pasa a S7. De lo contrario va a S0. \\
-S7: \texttt{explorar\_izq} & Izquierda & Bloqueo trasero/lateral lleva a S0. Tras 250 ms pasa a S8. \\
-S8: \texttt{medir\_izq} & Parar & Guarda medidas nuevas. Si atrás y lados están libres pasa a S9. En otro caso va a S0. \\
-S9: \texttt{explorar\_der} & Derecha & Bloqueo trasero/lateral lleva a S0. Tras 500 ms pasa a S10. \\
-S10: \texttt{medir\_der} & Parar & Guarda medidas nuevas y pasa a S11. \\
-S11: \texttt{elegir} & Parar & Si gana izquierda y el espacio actual permite girar, pasa a S12. Si gana derecha pasa a S13. Sin candidata utilizable, o sin espacio para el retorno elegido, va a S0. \\
-S12: \texttt{volver\_izq} & Izquierda & Bloqueo trasero/lateral lleva a S0. Tras 500 ms pasa a S13. \\
-S13: \texttt{medir\_salida} & Parar & Con medidas nuevas y frente/laterales libres pasa a S14. De lo contrario va a S0. \\
-S14: \texttt{salir} & Avanzar & Obstáculo frontal o atasco lleva a S4. Lateral bloqueado lleva a S0. Tras 500 ms pasa a S15. \\
-\bottomrule
-\end{tabular}
-\caption{Estados de evasión. Se aplican además las prioridades globales de paro y datos inválidos.}
-\label{tab:evasion}
+\begin{table}[H]\centering\small
+\begin{tabular}{p{3.9cm}p{1.8cm}p{9.2cm}}\toprule
+Estado & Salida & Regla principal \\\midrule
+\texttt{parar\_obstaculo} & Parar & Tras lecturas nuevas, retrocede si puede, elige giro si atrás ocupado, o queda bloqueado. \\
+\texttt{retroceder} & Atrás & Retira permiso si atrás se ocupa. Al llegar a 600 ms o detectar bloqueo pasa a pausa. \\
+\texttt{pausa\_retroceso} & Parar & Espera resultados y elige primer lado libre. \\
+\texttt{explorar\_primero} & Giro & Toque especial de 200 ms vuelve a evaluar. Sin bandera, hasta 400 ms y después medir, o confirmar si ve frontal clara. \\
+\texttt{medir\_primero} & Parar & Confirma si puede avanzar, prueba lado contrario si está libre o queda bloqueado. \\
+\texttt{explorar\_segundo} & Giro & Hasta 800 ms. Puede confirmar antes o parar si se bloquea su lateral. \\
+\texttt{medir\_segundo} & Parar & Confirma, vuelve a evaluar con rumbo retenido o queda bloqueado. \\
+\bottomrule\end{tabular}
+\caption{Estados de evasión. No se almacena una comparación de dos rutas por máxima distancia. Se comprueba luz y espacio después de las maniobras.}
 \end{table}
-
-Durante los giros de exploración se vigilan los laterales y la parte trasera. La distancia frontal se guarda al detenerse y se utiliza para elegir la orientación de salida.
 
 \subsection{Detección de atasco}
+El detector se habilita únicamente con orden de avance y permiso. Guarda cuatro referencias reales válidas y cuenta diez segundos. Si una medida nueva cambia más de 3 cm respecto a su referencia, actualiza las referencias y reinicia la cuenta. Parar, girar o recibir invalidez también reinicia.
 
-El detector se habilita cuando la orden es avanzar y existe permiso de marcha. Guarda las cuatro distancias como referencia y comienza una cuenta de diez segundos. Cada distancia se compara con su referencia al recibir un resultado nuevo del sensor correspondiente.
-
-Si alguna distancia cambia más de 3 cm respecto a su referencia, el detector guarda las cuatro lecturas actuales y reinicia la cuenta. Comparar con una referencia fija permite reconocer también cambios que se acumulan entre varias lecturas.
-
-Al completar diez segundos sin un cambio mayor de 3 cm, el detector solicita escape. La máquina de estados pasa a S4 e inicia la secuencia de evasión. La cuenta se reinicia al detenerse, girar o perder la validez de las medidas.
-
-
+Al completar el plazo sin cambio suficiente solicita la misma evasión. Es una estimación de falta de avance a partir del entorno, sin medir directamente la rotación de las ruedas.
 
 \subsection{Indicadores}
-
-El RGB agrupa varios estados internos bajo un mismo color. Permite distinguir una búsqueda, un avance y un retroceso sin tener que reconocer cada pausa de la secuencia. Los LEDs integrados conservan esa misma agrupación.
-
-\begin{table}[H]
-\centering
-\begin{tabular}{lll}
-\toprule
-Situación & Color RGB & LED integrado \\
-\midrule
-Espera: S0 & Azul & LEDR0 \\
-Búsqueda: S1 y S2 & Amarillo & LEDR1 \\
-Avance: S3 y S14 & Verde & LEDR2 \\
-Pausa de evasión o salida: S4 y S15 & Rojo & LEDR3 \\
-Exploración y elección: S7 a S13 & Cian & LEDR4 \\
-Lecturas inválidas o antiguas & Magenta & LEDR5 \\
-Retroceso y pausa posterior: S5 y S6 & Blanco & LEDR6 \\
-\bottomrule
-\end{tabular}
-\caption{Correspondencia entre comportamiento e indicadores. El magenta tiene prioridad sobre el color del estado.}
+\begin{table}[H]\centering\small
+\begin{tabular}{p{9cm}ll}\toprule
+Estados & RGB & LED \\\midrule
+Apagado & Azul & LEDR0 \\
+Evaluar, orientar y confirmar & Amarillo & LEDR1 \\
+Avanzar & Verde & LEDR2 \\
+Parar obstáculo & Rojo & LEDR3 \\
+Exploraciones, mediciones y bloqueado & Cian & LEDR4 \\
+Retroceder y pausa de retroceso & Blanco & LEDR6 \\
+\bottomrule\end{tabular}
+\caption{Agrupación de estados. LEDR5 no se activa por inválidos durante la navegación.}
 \end{table}
 
-El RGB indica la fase de operación y los displays muestran el porcentaje de marcha. Durante una pausa de búsqueda, por ejemplo, el RGB permanece amarillo y los displays muestran 00.
-
+Los displays muestran 50 con marcha habilitada y 00 detenido. No representan velocidad medida. Un color puede incluir fases con movimiento y fases detenidas.
 
 \end{document}

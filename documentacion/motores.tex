@@ -1,0 +1,72 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=30cm,paperheight=27cm,margin=10mm]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\begin{document}
+\begin{center}{\Large Alimentación y conexión del puente H}\\[2mm]
+Montaje actual: batería tipo 9 V a VM · Powerbank para la FPGA
+\end{center}
+\begin{tikzpicture}[x=1cm,y=1cm,thick,font=\small]
+\tikzset{lab/.style={fill=white,inner sep=2pt,align=center,font=\small},box/.style={draw,rounded corners=2pt,fill=blue!3,align=center}}
+\node[box,minimum width=3cm,minimum height=1.7cm] at (2,10) {Una batería de 9 V\\La otra es repuesto};
+\draw (3.5,10.4) -- (13,10.4) -- (13,9.7) -- node[lab]{VM} (16,9.7);
+\node at (3.8,10.8) {+};
+\draw (3.5,9.5) -- (4.5,9.5) -- (4.5,8.9);
+\node at (3.8,9.1) {--};
+\draw[rounded corners=2pt,fill=blue!3] (16,3) rectangle (20,11);
+\node at (18,10.5) {TB6612FNG};
+\node[anchor=west] at (16,9.7) {VM};
+\node[anchor=west] at (16,7) {VCC};
+\node[anchor=west,align=left] at (16,5) {AIN1/2, BIN1/2\\PWMA/B, STBY};
+\node[anchor=west] at (16,3.5) {GND};
+
+
+\node[box,align=left] at (24,10.5) {Cerca del puente:\\VM--GND: 470 µF + 10 µF\\ + 100 nF\\VCC--GND: 10 µF + 100 nF};
+\node[circle,draw,minimum size=12mm] (ma) at (24,8) {A};
+\node[circle,draw,minimum size=12mm] (mb) at (24,4.5) {B};
+\node[anchor=east] at (20,8.5) {AO1};\node[anchor=east] at (20,7.5) {AO2};
+\node[anchor=east] at (20,5) {BO1};\node[anchor=east] at (20,4) {BO2};
+\draw (20,8.5) -| (ma.north);\draw (20,7.5) -| (ma.south);
+\draw (20,5) -| (mb.north);\draw (20,4) -| (mb.south);
+\node[align=center] at (24,6.3) {100 nF entre bornes\\de cada motor};
+\node[box,minimum width=4cm,minimum height=2.4cm] (fpga) at (7,4) {DE10-Lite\\JP1 29: 3.3 V\\JP1 30: GND};
+\node[box,minimum width=2.8cm,minimum height=1.5cm] (pb) at (1.7,4) {Powerbank\\USB 5 V};
+\draw[-{Stealth}] (pb.east) -- (fpga.west);
+\draw (9,4.8) -- (12,4.8) -- (12,7) -- node[lab]{3.3 V} (16,7);
+\draw (9,3.8) -- (13.3,3.8) -- (13.3,5) -- node[lab,font=\scriptsize]{GPIO12--14, 18\\GPIO23--25} (16,5);
+\draw (4.5,8.9) -- (4.5,1) -- (21,1);
+\draw (7,2.8) -- (7,1);\draw (16,3.5) -- (15,3.5) -- (15,1);
+\foreach \x in {4.5,7,15} \fill (\x,1) circle (2pt);
+\node[lab] at (19,1) {GND común};
+\node[anchor=north west,align=left,text width=26cm] at (0,0) {No unir VM con los 5 V ni 3.3 V de la FPGA. La corriente de motores vuelve a su batería.\\STBY: resistencia de 10 k$\Omega$ a GND. Electrolíticos: positivo al suministro y negativo a GND.\\Conectar por los nombres impresos en cada módulo; las posiciones de este esquema no representan su orientación física.};
+
+\node[anchor=north west,align=left] at (0,-2) {\textbf{Conexiones exactas del conector JP1}\\[2mm]
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{lll}
+\textbf{GPIO / alimentación} & \textbf{Pin físico JP1} & \textbf{Pin del TB6612FNG}\\\hline
+GPIO12 & 15 & AIN1\\
+GPIO13 & 16 & AIN2\\
+GPIO14 & 17 & PWMA\\
+GPIO23 & 26 & BIN1\\
+GPIO24 & 27 & BIN2\\
+GPIO25 & 28 & PWMB\\
+GPIO18 & 21 & STBY\\\hline
+3.3 V & 29 & VCC\\
+GND & 30 & GND (común con batería)\\
+\end{tabular}};
+\node[anchor=north west,align=left,text width=11cm] at (15,-2) {\textbf{No confundir GPIO con pin físico}\\[2mm]
+Ejemplo: GPIO12 está en el pin físico 15 de JP1.\\
+Identificar el pin 1 con la marca de la placa.\\[3mm]
+\textbf{STBY y su resistencia}\\
+GPIO18 / JP1 21 se conecta directamente a STBY.\\
+Desde ese mismo punto, 10 k$\Omega$ a GND.\\
+La resistencia no va en serie con el cable.\\[3mm]
+\textbf{VM no se conecta a JP1:} recibe únicamente\\
+el positivo de la batería de motores.};
+\end{tikzpicture}
+\end{document}

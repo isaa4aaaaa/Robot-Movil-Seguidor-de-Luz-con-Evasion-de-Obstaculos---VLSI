@@ -26,7 +26,7 @@ La figura~\ref{fig:montaje} reúne la alimentación y los grupos de señales. Lo
 \draw[<-] (fpga.north east) -- (3.2,1.4) |- node[pos=0.7,above]{DO: 1--4} (luz.west);
 \draw[<->] (fpga.east) -- (3.6,0) |- node[pos=0.75,above]{TRIG / ECHO} (eco.west);
 \node[align=center] at (4.0,-0.8) {5--10, 13--14\\divisor en cada ECHO};
-\draw[->] (fpga.south east) -- (2.8,-1.8) -- node[above]{15--21} (puente.west);
+\draw[->] (fpga.south east) -- (2.8,-1.8) -- node[below,align=center]{15--17, 21\\26--28} (puente.west);
 \draw[->] (puente) -- node[left,align=right]{AO1/AO2\\BO1/BO2} (motores);
 \draw[<->] (fpga.south) -- node[left]{22--25} (controles.north);
 \draw[->] (bat.east) -- (11,-6.4) -- (11,-1.8) -- (puente.east);
@@ -49,7 +49,7 @@ Ultrasónico derecho & TRIG / ECHO & 7 / 8 & 6 / 7 \\
 Ultrasónico trasero & TRIG / ECHO & 9 / 10 & 8 / 9 \\
 Ultrasónico izquierdo & TRIG / ECHO & 13 / 14 & 10 / 11 \\
 Puente H, canal A & AIN1 / AIN2 / PWMA & 15 / 16 / 17 & 12 / 13 / 14 \\
-Puente H, canal B & BIN1 / BIN2 / PWMB & 18 / 19 / 20 & 15 / 16 / 17 \\
+Puente H, canal B & BIN1 / BIN2 / PWMB & 26 / 27 / 28 & 23 / 24 / 25 \\
 Puente H & STBY & 21 & 18 \\
 Pulsador & Entrada & 22 & 19 \\
 RGB & Rojo / verde / azul & 23 / 24 / 25 & 20 / 21 / 22 \\
@@ -68,7 +68,7 @@ STBY se conecta a JP1-21 y a una resistencia de 10 k$\Omega$ a GND. Entre VM y G
 
 \section{Conexiones eléctricas}
 
-Las señales externas se conectan al cabezal JP1 de la DE10-Lite. En las tablas se distingue el número físico del conector, el nombre GPIO y el pin de la FPGA. Esta correspondencia permite seguir una conexión desde el componente hasta su asignación en Quartus. La distribución del cabezal se encuentra en el manual de la tarjeta~.
+Las señales externas se conectan al cabezal JP1 de la DE10-Lite. En las tablas se distingue el número físico del conector, el nombre GPIO y el pin de la FPGA. Esta correspondencia permite seguir una conexión desde el componente hasta su asignación en Quartus. La distribución del cabezal se encuentra en el manual de la tarjeta.
 
 \subsection{Sensores de luz}
 
@@ -149,9 +149,9 @@ Entrada del puente & JP1 físico & GPIO & Pin FPGA \\
 AIN1 & 15 & 12 & AA14 \\
 AIN2 & 16 & 13 & W13 \\
 PWMA & 17 & 14 & W12 \\
-BIN1 & 18 & 15 & AB13 \\
-BIN2 & 19 & 16 & AB12 \\
-PWMB & 20 & 17 & Y11 \\
+BIN1 & 26 & 23 & Y8 \\
+BIN2 & 27 & 24 & AA8 \\
+PWMB & 28 & 25 & Y7 \\
 STBY & 21 & 18 & AB11 \\
 \bottomrule
 \end{tabular}

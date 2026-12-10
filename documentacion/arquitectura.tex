@@ -30,7 +30,8 @@ La figura~\ref{fig:arquitectura} muestra cómo se relacionan las entradas, el co
 \node[bloque] (mov) at (5,-6) {Movimiento\\Sentido de A y B};
 \node[bloque] (pwm) at (5,-8.4) {PWM\\Pulsos para cada motor};
 \node[bloque] (por) at (10,-8.4) {Porcentaje de marcha\\Displays 50 / 00};
-\draw[->] (bot.south) |- node[nota,pos=0.65] {inicio, detener} (ctrl.west);
+\draw[->] (bot.south) |- node[nota,pos=0.65] {inicio, paro} (ctrl.west);
+\draw[->] (ctrl.north west) -- (2.8,-1.75) -- (1.15,-1.75) -- node[nota,right]{en espera} ([xshift=1.15cm]bot.south);
 \draw[->] (luz) -- node[nota] {luz detectada} (ctrl);
 \draw[->] (dist.south) |- node[nota,pos=0.62] {distancias, validez\\y lectura nueva} (ctrl.east);
 \draw[->] (ctrl.south) -- node[nota] {orden, permiso\\y duty} (mov.north);
@@ -48,11 +49,11 @@ La figura~\ref{fig:arquitectura} muestra cómo se relacionan las entradas, el co
 
 \subsection{Entradas del control}
 
-El bloque de luz sincroniza las cuatro entradas y normaliza su polaridad: un uno representa luz detectada. La decisión de avanzar utiliza el canal frontal. Al iniciar una búsqueda, el canal derecho orienta el primer giro hacia la derecha si está activo y el izquierdo no lo está. En los demás casos se empieza hacia la izquierda. Sin luz trasera, se alternan los giros. Si el canal trasero detecta luz y el frontal no, se realizan dos giros hacia el mismo lado. Se elige el lateral con mayor distancia libre y, en empate, la derecha.
+El bloque de luz sincroniza las cuatro entradas y normaliza su polaridad. Un uno significa luz detectada. Para avanzar se exige luz frontal sin luz lateral. Si el frontal y un solo lateral se activan juntos, se orienta hacia el lateral. La lectura trasera permite continuar un giro hacia la fuente de luz.
 
-La lectura de distancia utiliza un lector HC-SR04 compartido entre los cuatro sensores. El orden de medición es frente, derecha, atrás e izquierda. Se inicia una medición cada 100 ms y cada lado se actualiza aproximadamente cada 400 ms.
+Un lector HC-SR04 compartido mide frente, derecha, atrás e izquierda por turnos. Se inicia una medición cada 100 ms y cada canal se actualiza aproximadamente cada 400 ms. Cada resultado incluye su validez y un pulso de lectura nueva.
 
-Cada resultado tiene dos señales asociadas. La primera indica si la medición es válida. La segunda avisa que acaba de llegar un resultado. La máquina de estados cuenta además cuánto tiempo lleva sin actualizarse cada canal. Si cualquiera es inválido o alcanza 800 ms de antigüedad, se retira el permiso de marcha y se vuelve a Espera. Una medición sin eco se marca como inválida.
+El contenedor de control separa dos usos de las distancias. Para navegar sustituye cada resultado inválido por 100 cm. Para estimar falta de avance conserva solamente muestras reales válidas y reinicia la cuenta cuando hay invalidez. La sustitución permite continuar la marcha, pero no recupera la distancia real de un sensor que falla.
 
 \subsection{Control de motores}
 
@@ -92,7 +93,7 @@ Módulo VHDL & Responsabilidad \\
 \texttt{cuatro\_hcsr04} & Selecciona el sensor, guarda su distancia y entrega validez y aviso de actualización. \\
 \texttt{medir\_hcsr04} & Genera TRIG, mide ECHO y convierte la duración del pulso a centímetros. \\
 \texttt{robot\_seguidor\_luz\_}\newline\texttt{control} & Conecta la navegación y el detector. Habilita este último solo durante avance autorizado. \\
-\texttt{navegacion\_entrega} & Decide maniobras, vigila las distancias y entrega orden, permiso y estado. \\
+\texttt{navegacion\_evasion\_frontal} & Decide maniobras, vigila las distancias y entrega orden, permiso y estado. \\
 \texttt{detector\_sin\_avance} & Compara lecturas nuevas con una referencia y solicita escape si no hay cambio suficiente. \\
 \texttt{movimiento\_pivote} & Traduce la orden a dirección, STBY y duty de cada motor. \\
 \texttt{pwm\_doble\_8bits} & Genera las dos señales PWM a partir de los valores de duty. \\
@@ -101,6 +102,5 @@ Módulo VHDL & Responsabilidad \\
 \end{tabular}
 \caption{Distribución del trabajo entre los módulos.}
 \end{table}
-
 
 \end{document}

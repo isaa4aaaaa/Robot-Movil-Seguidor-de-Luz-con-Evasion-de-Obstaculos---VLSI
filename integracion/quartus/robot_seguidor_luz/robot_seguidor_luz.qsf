@@ -27,11 +27,11 @@ set_location_assignment PIN_W13 -to ain2
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to ain2
 set_location_assignment PIN_W12 -to pwm_a
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to pwm_a
-set_location_assignment PIN_AB13 -to bin1
+set_location_assignment PIN_Y8 -to bin1
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to bin1
-set_location_assignment PIN_AB12 -to bin2
+set_location_assignment PIN_AA8 -to bin2
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to bin2
-set_location_assignment PIN_Y11 -to pwm_b
+set_location_assignment PIN_Y7 -to pwm_b
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to pwm_b
 set_location_assignment PIN_AB11 -to stby
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to stby
@@ -82,7 +82,6 @@ set_global_assignment -name RESERVE_ALL_UNUSED_PINS_NO_OUTPUT_GND "AS INPUT TRI-
 set_global_assignment -name PARTITION_NETLIST_TYPE SOURCE -section_id Top
 set_global_assignment -name PARTITION_FITTER_PRESERVATION_LEVEL PLACEMENT_AND_ROUTING -section_id Top
 set_global_assignment -name PARTITION_COLOR 16764057 -section_id Top
-set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
 set_global_assignment -name VHDL_FILE ../../../componentes/infraestructura/vhdl/botones_navegacion.vhd
 set_global_assignment -name VHDL_FILE ../../../componentes/infraestructura/vhdl/botones_robot.vhd
 set_global_assignment -name VHDL_FILE ../../../componentes/movimiento/vhdl/movimiento_pivote.vhd
@@ -91,7 +90,7 @@ set_global_assignment -name VHDL_FILE ../../../componentes/visualizacion/vhdl/es
 set_global_assignment -name VHDL_FILE ../../../componentes/sensores_luz/vhdl/lectura_luz.vhd
 set_global_assignment -name VHDL_FILE ../../../componentes/sensores_distancia/vhdl/medir_hcsr04.vhd
 set_global_assignment -name VHDL_FILE ../../../componentes/sensores_distancia/vhdl/cuatro_hcsr04.vhd
-set_global_assignment -name VHDL_FILE ../../../componentes/fsm/vhdl/navegacion_entrega.vhd
+set_global_assignment -name VHDL_FILE ../../../componentes/fsm/vhdl/navegacion_evasion_frontal.vhd
 set_global_assignment -name VHDL_FILE robot_seguidor_luz_control.vhd
 
 set_global_assignment -name VHDL_FILE ../../../componentes/deteccion_atasco/vhdl/detector_sin_avance.vhd
@@ -128,3 +127,5 @@ set_location_assignment PIN_B17 -to hex1[6]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex1[6]
 set_location_assignment PIN_A16 -to hex1[7]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex1[7]
+
+set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

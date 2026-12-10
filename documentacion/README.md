@@ -1,14 +1,14 @@
-# Documentación técnica
+# Diagramas del robot
 
-Documentos de la integración `robot_seguidor_luz` para DE10-Lite y Quartus Prime Lite 24.1.
+Abrir el [BDF en Quartus](../integracion/quartus/robot_seguidor_luz/robot_seguidor_luz.bdf) para seguir cada conexión hasta su puerto. Los documentos siguientes sirven para estudiar el circuito y localizar los cables en la tarjeta.
 
-- [Arquitectura](arquitectura.pdf): módulos, señales y órdenes de motores.
-- [FSM](fsm.pdf): estados, condiciones, salidas, búsqueda con los cuatro LDR y evasión.
-- [Conexiones](conexiones.pdf): esquema general, pines JP1/GPIO/FPGA, divisor ECHO, potencia y capacitores.
-- [Pulsador y RGB](boton_rgb.pdf): resistencias y cableado detallado de los controles externos.
+| Documento | Qué se encuentra |
+|---|---|
+| [Cableado del BDF](bdf.pdf) | Lámina ampliable de los puertos y las uniones del proyecto de Quartus |
+| [Arquitectura](arquitectura.pdf) | Bloques, señales y órdenes de los dos motores |
+| [Máquina de estados](fsm.pdf) | Trece estados, transiciones, tiempos y salidas |
+| [Conexiones](conexiones.pdf) | Tabla de JP1, divisores de ECHO y distribución de alimentación |
+| [Motores](motores.pdf) | TB6612FNG, capacitores y pines de ambos canales |
+| [Pulsador y RGB](boton_rgb.pdf) | Pull-up del botón y resistencias de los tres colores |
 
-Las fuentes `.tex` acompañan a cada PDF. Compilar con pdfLaTeX dos veces. Requieren Babel español, TikZ, graphicx, booktabs, float, amsmath e hyperref. El dibujo de pulsador/RGB utiliza además Latin Modern. No dependen de los documentos locales de planificación.
-
-La luz trasera provoca dos giros temporizados hacia el mismo lado, separados por reposo y mediciones nuevas. Si aparece luz frontal se interrumpe la secuencia. Los 250 ms por giro son el valor inicial para probar, no una medida angular. El proyecto conserva los pines de las pruebas previas.
-
-La alimentación representada corresponde al montaje informado por el equipo. Conservar la separación entre potencia de motores y alimentación de sensores/FPGA, con tierra común. Identificar cada pin por su etiqueta, no por el color del cable.
+Los esquemas se pueden editar en las fuentes LaTeX de esta carpeta.

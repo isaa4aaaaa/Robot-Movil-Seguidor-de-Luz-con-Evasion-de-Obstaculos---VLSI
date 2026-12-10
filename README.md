@@ -1,58 +1,23 @@
 # Robot seguidor de luz con evasión de obstáculos
 
-Proyecto de Diseño Digital VLSI de Isaac Jareth Campos Cortés y Rebeca Remigio Carbajal.
+Isaac Jareth Campos Cortés y Rebeca Remigio Carbajal · Diseño Digital VLSI
 
-Desarrollado en VHDL para la **DE10-Lite**, con integración mediante diagramas BDF en **Quartus Prime Lite 24.1**.
+Cuatro sensores de luz orientan el robot hacia el foco. Cuatro ultrasónicos miden el espacio para avanzar, retroceder o girar. Un pulsador arranca y detiene el recorrido. El RGB muestra la maniobra y los displays indican el porcentaje de PWM aplicado.
 
-## Hardware
+## Compilar y cargar
 
-- Cuatro sensores de luz AR4917 y cuatro ultrasónicos HC-SR04.
-- Dos motorreductores TT, puente H TB6612FNG y rueda loca trasera.
-- Pulsador externo y LED RGB de ánodo común.
-- PWM de 8 bits a 24.414 kHz, inicialmente al 50 %.
+1. Clonar el repositorio completo. Abrir [robot_seguidor_luz.qpf](integracion/quartus/robot_seguidor_luz/robot_seguidor_luz.qpf) en Quartus Prime Lite 24.1 con soporte MAX 10. El proyecto selecciona el dispositivo 10M50DAF484C7G de la DE10-Lite.
+2. Ejecutar **Processing → Start Compilation**. El [diagrama de bloques](integracion/quartus/robot_seguidor_luz/robot_seguidor_luz.bdf) conecta los módulos de la carpeta `componentes`.
+3. Conectar la tarjeta por USB. En **Tools → Programmer**, elegir USB-Blaster y JTAG. Cargar `output_files/robot_seguidor_luz.sof`, marcar **Program/Configure** y pulsar **Start**. Para conservar el programa después de apagar la tarjeta, programar la CFM con el POF de esa compilación.
+4. Con el robot detenido, revisar el cableado y pulsar el botón externo para arrancar. Otra pulsación lo detiene. KEY0 también permite iniciar y KEY1 detener.
 
-## Proyectos
+## Diseño y cableado
 
-Todos se encuentran en `integracion/quartus/`.
+- [Diagrama BDF con todos los cables](documentacion/bdf.pdf)
+- [Arquitectura y módulos](documentacion/arquitectura.pdf)
+- [Máquina de estados y maniobras](documentacion/fsm.pdf)
+- [Conexiones completas de JP1](documentacion/conexiones.pdf)
+- [Puente H y motores](documentacion/motores.pdf)
+- [Pulsador y LED RGB](documentacion/boton_rgb.pdf)
 
-| Carpeta | Uso |
-|---|---|
-| `prueba_luz`, `prueba_distancia_4` | Pruebas independientes de sensores |
-| `prueba_motores`, `prueba_movimiento` | Pruebas independientes de motores |
-| `prueba_navegacion` | Primera integración de luz, distancia y movimiento |
-| `prueba_robot` | Navegación con botón externo, RGB y detección de obstáculo persistente durante el giro |
-| `robot_seguidor_luz` | Integra exploración, estimación de atasco durante el avance y porcentaje PWM en displays |
-| `prueba_calibracion` | Medición de avance, retroceso y giro durante un segundo |
-| `prueba_explora_corta`, `prueba_explora_media`, `prueba_explora_larga` | Variantes de evasión con retroceso y exploración de ambos lados |
-
-Las fuentes compartidas están en `componentes/`, agrupadas por función. Cada proyecto conserva sus asignaciones de pines en el archivo `.qsf`.
-
-## Compilar y programar
-
-1. Clonar el repositorio y abrir el `.qpf` de la prueba elegida en Quartus.
-2. Ejecutar **Processing → Start Compilation**.
-3. Abrir **Tools → Programmer**, seleccionar USB-Blaster y cargar el `.sof` generado en `output_files/`.
-4. Para conservar el programa al apagar la placa, grabar el `.pof` del mismo proyecto en la memoria CFM.
-
-No hacen falta archivos generados de otro equipo: Quartus crea los resultados al compilar. Mantener la estructura de carpetas para que se resuelvan las rutas de las fuentes.
-
-## Conexiones y controles
-
-Los LDR se alimentan a 3.3 V. Cada ECHO de los HC-SR04 usa un divisor de 2.2 kΩ y 3.3 kΩ. Los motores tienen alimentación separada, con tierra común; no se alimentan desde la FPGA.
-
-En prueba_robot, robot_seguidor_luz y las variantes prueba_explora, el pulsador externo alterna arranque y paro; KEY0 inicia y KEY1 detiene. En las pruebas manuales anteriores los controles son distintos. La calibración no utiliza sensores para detenerse ante obstáculos: necesita una zona despejada.
-
-## Estado
-
-Los proyectos están compilados y cumplen tiempos a 50 MHz. Las últimas variantes de evasión siguen pendientes de validación física completa: se detectó una falla del canal B durante el montaje. Las mediciones de giro hechas con una rueda detenida no se consideran calibración del giro sobre el eje.
-
-El acelerómetro y los extras no forman parte de la entrega actual. El repositorio conserva las pruebas previas para poder reproducir cada etapa; ninguna variante se presenta todavía como versión final validada.
-
-## Documentación técnica
-
-- [Arquitectura](documentacion/arquitectura.pdf)
-- [Máquina de estados](documentacion/fsm.pdf)
-- [Esquemas eléctricos y pines](documentacion/conexiones.pdf)
-- [Guía de los documentos](documentacion/README.md)
-
-En robot_seguidor_luz, la luz trasera solicita dos giros consecutivos al mismo lado, con pausas y revisión de distancias. La luz frontal interrumpe la secuencia para permitir avanzar. Los tiempos de giro se calibran en el montaje.
+El motor A va a la izquierda y el B a la derecha. Una distancia válida de 10 cm o menos bloquea la maniobra hacia ese lado. Si falta un eco, la navegación trata ese lado como libre. El detector de atasco solo cuenta durante el avance con lecturas válidas.
