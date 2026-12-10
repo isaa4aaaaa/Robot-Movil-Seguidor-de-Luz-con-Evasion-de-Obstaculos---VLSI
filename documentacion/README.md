@@ -1,6 +1,6 @@
 # Diagramas del robot
 
-Abrir el [BDF en Quartus](../integracion/quartus/robot_seguidor_luz/robot_seguidor_luz.bdf) para seguir cada conexión hasta su puerto. Los documentos siguientes sirven para estudiar el circuito y localizar los cables en la tarjeta.
+Abrir el [BDF en Quartus](../integracion/quartus/robot_seguidor_luz/robot_seguidor_luz.bdf) para seguir cada conexión hasta su puerto. Los documentos siguientes sirven para comprender el circuito y localizar los cables en la tarjeta.
 
 | Documento | Qué se encuentra |
 |---|---|
