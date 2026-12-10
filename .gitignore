@@ -1,11 +1,6 @@
-# Por defecto, todo es local: planificación, PDF, materiales y presentaciones.
 *
-
-# Archivos básicos públicos.
 !/.gitignore
 !/README.md
-
-# Fuentes y configuración del diseño, solo en estas carpetas.
 !/componentes/
 !/componentes/**/
 !/componentes/**/*.vhd
@@ -33,8 +28,6 @@
 !/integracion/**/*.qpf
 !/integracion/**/*.qsf
 !/integracion/**/*.sdc
-
-# Resultados y fuentes generadas: permanecen locales.
 **/db/
 **/incremental_db/
 **/output_files/
