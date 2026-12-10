@@ -35,3 +35,8 @@
 **/greybox_tmp/
 **/ip_generated/
 **/.qsys_edit/
+
+!/esp32/
+!/esp32/monitor_robot/
+!/esp32/monitor_robot/monitor_robot.ino
+!/esp32/monitor_robot/README.md
